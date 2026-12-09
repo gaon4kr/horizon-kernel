@@ -1,29 +1,33 @@
-⚡ GAON-NEXT-KERNEL & HORIZON KERNEL
+This kernel was intended to be better than the last kernel i made
+# Guide
 
-An Overclocked Custom Kernel for Xiaomi Redmi 6 (Cereus)
+for those who wanna know about this project go to readme.md -> source.md -> time-required -> project-reasons -> install-tutorial
 
-📱 About
-GAON-NEXT =  Performance focused kernel. [DISCONTINUED]
-Horizon Kernel = Performance focused kernel, with more features.
+just go to install-tutorial if you just wanna install it right away
 
-[Installation -> GAON-NEXT]
+Features
 
-[Redmi 6 should use ONLY MIUI 10.4.4.0 -> 11.0.4.0 version before flashing custom recovery]
-Download your desired kernel version.
-Make sure you have a stable custom recovery.
-Create a backup of your current boot image, and vendor.
-Flash ALPS 0.4 64bit vendor -> kernel ZIP or image using the method I put in the release description.
-Reboot your device.
-Feel the vibe.
+- Root Flexibility
+- Better responsiveness
+- Overclocked CPU
+- Overclocked GPU
+- Overclocked CCi
+- Overvolted CPU
+- Overvolted GPU
+- Overvolted CCI
 
-Note: Always check the release instructions before flashing.
+# removed built in root from kernel
 
+as you guys know, GAON-NEXT-KERNEL used KSU as its built in root. But now I want it to just removed from the kernel entirely, and suggest using magisk instead.
+Why use magisk?
 
-🧑‍💻 Credits
-Linux Kernel Developers
-Xiaomi / MediaTek for the device platform
-Open-source Android kernel community
-Etc.
+This device is non-GKI
 
+-- KSU version is too old [0.9.2 - 1.0.0]. 
 
-### GAON-NEXT KERNEL IS DISCONTINUED, MOVE TO HORIZON KERNEL FOR MORE UPDATES ##
+-- most module i use did not work properly with this version of KSU. 
+
+-- Magisk is more supported because it did not require GKI kernel for the latest version. 
+
+However, this kernel has no built in root, making it flexible when you want root or not.
+About
