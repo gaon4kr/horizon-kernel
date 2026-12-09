@@ -1618,7 +1618,7 @@ GED_ERROR ged_hal_init(void)
 	/* Get current GPU freq */
 
 	err = ged_debugFS_create_entry(
-			"current_freqency",
+			"current_frequency",
 			gpsHALDir,
 			&gsDvfs_cur_freq_ReadOps,
 			NULL,
@@ -1628,7 +1628,7 @@ GED_ERROR ged_hal_init(void)
 	/* Get previous GPU freq */
 
 	err = ged_debugFS_create_entry(
-			"previous_freqency",
+			"previous_frequency",
 			gpsHALDir,
 			&gsDvfs_pre_freq_ReadOps, 
 			NULL, 
