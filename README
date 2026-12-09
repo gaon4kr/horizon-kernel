@@ -30,4 +30,4 @@ This device is non-GKI
 -- Magisk is more supported because it did not require GKI kernel for the latest version. 
 
 However, this kernel has no built in root, making it flexible when you want root or not.
-About
+
