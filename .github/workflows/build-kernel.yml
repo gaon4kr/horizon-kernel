@@ -1,0 +1,60 @@
+name: Build Horizon Kernel
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+    paths-ignore:
+      - "**.md"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/share/swift
+
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: recursive
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential ccache clang cpio curl flex \
+            git libelf-dev libncurses-dev libssl-dev python2 python3 unzip zip
+
+      - name: Compile kernel
+        shell: bash
+        run: |
+          set -o pipefail
+          if [ -d "${{ github.workspace }}/clang/bin" ]; then
+            export PATH="${{ github.workspace }}/clang/bin:$PATH"
+          fi
+          mkdir -p out
+          make O=out ARCH=arm64 cereus_defconfig
+          make -j"$(nproc)" O=out \
+            ARCH=arm64 \
+            CC=clang \
+            HOSTLD=/usr/bin/ld \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE="${{ github.workspace }}/gcc/bin/aarch64-linux-android-" \
+            CROSS_COMPILE_ARM32="${{ github.workspace }}/gcc/arm/bin/arm-linux-androideabi-" \
+            2>&1 | tee build.log
+
+      - name: Upload kernel image and build log
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kernel-image
+          path: |
+            out/arch/arm64/boot/Image.gz-dtb
+            out/arch/arm64/boot/Image.gz
+            out/arch/arm64/boot/Image
+            build.log
+          if-no-files-found: warn
