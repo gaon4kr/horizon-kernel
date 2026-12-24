@@ -47,9 +47,6 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-
-          make O=out ARCH=arm64 certus_defconfig
-
           make -j"$(nproc)" O=out \
             ARCH=arm64 \
             CC=clang \
@@ -58,6 +55,7 @@ jobs:
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE="${GITHUB_WORKSPACE}/gcc/bin/aarch64-linux-android-" \
             CROSS_COMPILE_ARM32="${GITHUB_WORKSPACE}/gcc/arm/bin/arm-linux-androideabi-" \
+            KCFLAGS="-Wno-error=stack-protector" \
             2>&1 | tee build.log
 
       - name: Upload kernel image and build log
