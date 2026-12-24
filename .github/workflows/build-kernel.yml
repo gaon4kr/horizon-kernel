@@ -13,8 +13,7 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/share/swift
+        run: sudo rm -rf /usr/share/dotnet
 
       - name: Checkout kernel source
         uses: actions/checkout@v4
@@ -28,6 +27,20 @@ jobs:
           sudo apt-get install -y \
             bc bison build-essential ccache clang cpio curl flex \
             git libelf-dev libncurses-dev libssl-dev python2 python3 unzip zip
+
+      - name: Populate WireGuard source
+        run: |
+          if [ ! -f net/wireguard/Kconfig ]; then
+            rm -rf net/wireguard /tmp/wg-compat
+            git clone --depth=1 https://github.com /tmp/wg-compat
+            mkdir -p net/wireguard
+            cp -r /tmp/wg-compat/src/* net/wireguard/
+            rm -rf /tmp/wg-compat
+          fi
+          if [ -f scripts/fetch-latest-wireguard.sh ]; then
+            printf '#!/bin/sh\nexit 0\n' > scripts/fetch-latest-wireguard.sh
+            chmod +x scripts/fetch-latest-wireguard.sh
+          fi
 
       - name: Compile kernel
         shell: bash
