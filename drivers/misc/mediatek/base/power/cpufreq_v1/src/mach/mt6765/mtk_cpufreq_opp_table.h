@@ -16,7 +16,7 @@
 
 /* FY */
 /* for DVFS OPP table L */
-#define CPU_DVFS_FREQ0_L_FY    2351000    /* KHz */
+#define CPU_DVFS_FREQ0_L_FY    2600000    /* KHz */
 #define CPU_DVFS_FREQ1_L_FY    2269000    /* KHz */
 #define CPU_DVFS_FREQ2_L_FY    2186000    /* KHz */
 #define CPU_DVFS_FREQ3_L_FY    2103000    /* KHz */
@@ -123,7 +123,7 @@
 
 /* SB */
 /* for DVFS OPP table L */
-#define CPU_DVFS_FREQ0_L_SB    2501000    /* KHz */
+#define CPU_DVFS_FREQ0_L_SB    2600000    /* KHz */
 #define CPU_DVFS_FREQ1_L_SB    2397000    /* KHz */
 #define CPU_DVFS_FREQ2_L_SB    2294000    /* KHz */
 #define CPU_DVFS_FREQ3_L_SB    2191000    /* KHz */
@@ -141,7 +141,7 @@
 #define CPU_DVFS_FREQ15_L_SB    900000    /* KHz */
 
 /* for DVFS OPP table LL */
-#define CPU_DVFS_FREQ0_LL_SB    1901000    /* KHz */
+#define CPU_DVFS_FREQ0_LL_SB    1800000    /* KHz */
 #define CPU_DVFS_FREQ1_LL_SB    1784000    /* KHz */
 #define CPU_DVFS_FREQ2_LL_SB    1667000    /* KHz */
 #define CPU_DVFS_FREQ3_LL_SB    1550000    /* KHz */
@@ -230,7 +230,7 @@
 
 /* C65T */
 /* for DVFS OPP table L */
-#define CPU_DVFS_FREQ0_L_C65T    2501000    /* KHz */
+#define CPU_DVFS_FREQ0_L_C65T    2600000    /* KHz */
 #define CPU_DVFS_FREQ1_L_C65T    2383000    /* KHz */
 #define CPU_DVFS_FREQ2_L_C65T    2280000    /* KHz */
 #define CPU_DVFS_FREQ3_L_C65T    2191000    /* KHz */
@@ -337,7 +337,7 @@
 
 /* C65 */
 /* for DVFS OPP table L */
-#define CPU_DVFS_FREQ0_L_C65    2301000    /* KHz */
+#define CPU_DVFS_FREQ0_L_C65    2600000    /* KHz */
 #define CPU_DVFS_FREQ1_L_C65    2215000    /* KHz */
 #define CPU_DVFS_FREQ2_L_C65    2139000    /* KHz */
 #define CPU_DVFS_FREQ3_L_C65    2074000    /* KHz */
@@ -444,7 +444,7 @@
 
 /* C62 */
 /* for DVFS OPP table L */
-#define CPU_DVFS_FREQ0_L_C62    2001000    /* KHz */
+#define CPU_DVFS_FREQ0_L_C62    2600000    /* KHz */
 #define CPU_DVFS_FREQ1_L_C62    1961000    /* KHz */
 #define CPU_DVFS_FREQ2_L_C62    1927000    /* KHz */
 #define CPU_DVFS_FREQ3_L_C62    1897000    /* KHz */
@@ -551,7 +551,7 @@
 
 /* C62LY */
 /* for DVFS OPP table L */
-#define CPU_DVFS_FREQ0_L_C62LY    2001000    /* KHz */
+#define CPU_DVFS_FREQ0_L_C62LY    2600000    /* KHz */
 #define CPU_DVFS_FREQ1_L_C62LY    1961000    /* KHz */
 #define CPU_DVFS_FREQ2_L_C62LY    1927000    /* KHz */
 #define CPU_DVFS_FREQ3_L_C62LY    1897000    /* KHz */

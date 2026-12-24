@@ -42,7 +42,8 @@ static DEFINE_MUTEX(zram_index_mutex);
 
 static int zram_major;
 static struct zram *zram_devices;
-static const char *default_compressor = "lzo";
+static const char *default_compressor = "lz4";
+#define ZRAM_DEFAULT_DISKSIZE (2ULL * 1024 * 1024 * 1024)
 
 /* Module params (documentation at end) */
 static unsigned int num_devices = 1;
@@ -1186,6 +1187,32 @@ static bool zram_meta_alloc(struct zram *zram, u64 disksize)
 	return true;
 }
 
+static int zram_set_disksize(struct zram *zram, u64 disksize)
+{
+	struct zcomp *comp;
+
+	disksize = PAGE_ALIGN(disksize);
+	if (!zram_meta_alloc(zram, disksize))
+		return -ENOMEM;
+
+	comp = zcomp_create(zram->compressor);
+	if (IS_ERR(comp)) {
+		int err = PTR_ERR(comp);
+
+		pr_err("Cannot initialise %s compressing backend\n",
+				zram->compressor);
+		zram_meta_free(zram, disksize);
+		return err;
+	}
+
+	zram->comp = comp;
+	barrier();
+	zram->disksize = disksize;
+	set_capacity(zram->disk, disksize >> SECTOR_SHIFT);
+
+	return 0;
+}
+
 /*
  * To protect concurrent access to the same index entry,
  * caller should hold this table index entry's bit_spinlock to
@@ -1729,7 +1756,6 @@ static ssize_t disksize_store(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t len)
 {
 	u64 disksize;
-	struct zcomp *comp;
 	struct zram *zram = dev_to_zram(dev);
 	int err;
 
@@ -1745,31 +1771,15 @@ static ssize_t disksize_store(struct device *dev,
 	}
 
 	disksize = PAGE_ALIGN(disksize);
-	if (!zram_meta_alloc(zram, disksize)) {
-		err = -ENOMEM;
+	err = zram_set_disksize(zram, disksize);
+	if (err)
 		goto out_unlock;
-	}
-
-	comp = zcomp_create(zram->compressor);
-	if (IS_ERR(comp)) {
-		pr_err("Cannot initialise %s compressing backend\n",
-				zram->compressor);
-		err = PTR_ERR(comp);
-		goto out_free_meta;
-	}
-
-	zram->comp = comp;
-	barrier();
-	zram->disksize = disksize;
-	set_capacity(zram->disk, zram->disksize >> SECTOR_SHIFT);
 
 	revalidate_disk(zram->disk);
 	up_write(&zram->init_lock);
 
 	return len;
 
-out_free_meta:
-	zram_meta_free(zram, disksize);
 out_unlock:
 	up_write(&zram->init_lock);
 	return err;
@@ -1979,15 +1989,25 @@ static int zram_add(void)
 	zram->disk->queue->backing_dev_info->capabilities |=
 					BDI_CAP_STABLE_WRITES;
 
+	strlcpy(zram->compressor, default_compressor, sizeof(zram->compressor));
+	if (device_id == 0) {
+		ret = zram_set_disksize(zram, ZRAM_DEFAULT_DISKSIZE);
+		if (ret) {
+			pr_err("Failed to set default disksize for %s: %d\n",
+				zram->disk->disk_name, ret);
+			goto out_free_disk;
+		}
+	}
+
 	disk_to_dev(zram->disk)->groups = zram_disk_attr_groups;
 	add_disk(zram->disk);
-
-	strlcpy(zram->compressor, default_compressor, sizeof(zram->compressor));
 
 	zram_debugfs_register(zram);
 	pr_info("Added device: %s\n", zram->disk->disk_name);
 	return device_id;
 
+out_free_disk:
+	put_disk(zram->disk);
 out_free_queue:
 	blk_cleanup_queue(queue);
 out_free_idr:

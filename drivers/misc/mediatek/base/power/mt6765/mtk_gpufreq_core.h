@@ -26,7 +26,7 @@
 /**************************************************
  * MT6762 segment_2 : GPU DVFS OPP table Setting
  **************************************************/
-#define SEG2_GPU_DVFS_FREQ0			(650000)/* KHz */
+#define SEG2_GPU_DVFS_FREQ0			(800000)/* KHz */
 #define SEG2_GPU_DVFS_FREQ1			(500000)/* KHz */
 #define SEG2_GPU_DVFS_FREQ2			(400000)/* KHz */
 
@@ -41,7 +41,7 @@
 /**************************************************
  * MT6765 segment_3 : GPU DVFS OPP table Setting
  **************************************************/
-#define SEG3_GPU_DVFS_FREQ0			(680000)	/* KHz */
+#define SEG3_GPU_DVFS_FREQ0			(800000)	/* KHz */
 #define SEG3_GPU_DVFS_FREQ1			(500000)	/* KHz */
 #define SEG3_GPU_DVFS_FREQ2			(400000)	/* KHz */
 
@@ -56,7 +56,7 @@
 /**************************************************
  * MT6765T segment_4 : GPU DVFS OPP table Setting
  **************************************************/
-#define SEG4_GPU_DVFS_FREQ0			(730000)	/* KHz */
+#define SEG4_GPU_DVFS_FREQ0			(800000)	/* KHz */
 #define SEG4_GPU_DVFS_FREQ1			(500000)	/* KHz */
 #define SEG4_GPU_DVFS_FREQ2			(400000)	/* KHz */
 
@@ -71,7 +71,7 @@
 /**************************************************
  * MT6762D segment_5 : GPU DVFS OPP table Setting
  **************************************************/
-#define SEG5_GPU_DVFS_FREQ0			(600000)/* KHz */
+#define SEG5_GPU_DVFS_FREQ0			(800000)/* KHz */
 #define SEG5_GPU_DVFS_FREQ1			(500000)/* KHz */
 #define SEG5_GPU_DVFS_FREQ2			(400000)/* KHz */
 

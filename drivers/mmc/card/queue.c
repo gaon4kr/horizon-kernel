@@ -31,6 +31,19 @@
 
 #define MMC_QUEUE_BOUNCESZ	65536
 
+static void mmc_tune_emmc_queue(struct mmc_queue *mq)
+{
+	struct request_queue *q = mq->queue;
+
+	if (!mmc_card_mmc(mq->card))
+		return;
+
+	q->nr_requests = 64;
+	q->backing_dev_info->ra_pages = 32;
+	queue_flag_clear_unlocked(QUEUE_FLAG_IO_STAT, q);
+	queue_flag_clear_unlocked(QUEUE_FLAG_ADD_RANDOM, q);
+}
+
 /*
  * Prepare a MMC request. This just filters out odd stuff.
  */
@@ -473,6 +486,7 @@ int mmc_init_queue(struct mmc_queue *mq, struct mmc_card *card,
 			if (!mq->queue)
 				return -ENOMEM;
 			mmc_cmdq_setup_queue(mq, card);
+			mmc_tune_emmc_queue(mq);
 			ret = mmc_cmdq_init(mq, card);
 			if (ret) {
 				pr_notice("%s: %d: cmdq: unable to set-up\n",
@@ -534,6 +548,7 @@ int mmc_init_queue(struct mmc_queue *mq, struct mmc_card *card,
 	mq->mqrq_cur = mqrq_cur;
 	mq->mqrq_prev = mqrq_prev;
 	mq->queue->queuedata = mq;
+	mmc_tune_emmc_queue(mq);
 
 	blk_queue_prep_rq(mq->queue, mmc_prep_request);
 	queue_flag_set_unlocked(QUEUE_FLAG_NONROT, mq->queue);
