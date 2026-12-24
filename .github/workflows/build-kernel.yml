@@ -21,10 +21,50 @@ jobs:
 
       - name: Install build dependencies
         run: |
+          sudo apt-get update
           sudo apt-get install -y \
             bc bison build-essential ccache clang cpio curl flex \
             git libelf-dev libncurses-dev libssl-dev unzip zip \
             liblz4-tool zstd device-tree-compiler
+
+      - name: Download Android kernel toolchains
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$GITHUB_WORKSPACE/toolchains"
+          cd "$GITHUB_WORKSPACE/toolchains"
+
+          # Clang 10 is a suitable legacy Clang toolchain for Linux 4.9 Android kernels.
+          curl -fL --retry 3 \
+            https://github.com/llvm/llvm-project/releases/download/llvmorg-10.0.0/clang+llvm-10.0.0-x86_64-linux-gnu-ubuntu-18.04.tar.xz \
+            -o clang.tar.xz
+          mkdir clang
+          tar -xJf clang.tar.xz --strip-components=1 -C clang
+          rm clang.tar.xz
+
+          # Android GCC 4.9 toolchains for the 64-bit and 32-bit kernel targets.
+          curl -fL --retry 3 \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/heads/master.tar.gz \
+            -o gcc-aarch64.tar.gz
+          mkdir -p gcc
+          tar -xzf gcc-aarch64.tar.gz -C gcc
+          rm gcc-aarch64.tar.gz
+
+          curl -fL --retry 3 \
+            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/+archive/refs/heads/master.tar.gz \
+            -o gcc-arm.tar.gz
+          mkdir -p gcc/arm
+          tar -xzf gcc-arm.tar.gz -C gcc/arm
+          rm gcc-arm.tar.gz
+
+          chmod +x clang/bin/clang clang/bin/ld.lld \
+            gcc/bin/aarch64-linux-android-gcc \
+            gcc/arm/bin/arm-linux-androideabi-gcc
+
+          clang/bin/clang --version
+          gcc/bin/aarch64-linux-android-gcc --version
+          gcc/arm/bin/arm-linux-androideabi-gcc --version
 
       - name: Setup WireGuard in kernel tree
         run: |
@@ -46,17 +86,32 @@ jobs:
       - name: Compile kernel
         shell: bash
         run: |
+          set -euo pipefail
           set -o pipefail
-          make O=out ARCH=arm64 CC=clang LD="${GITHUB_WORKSPACE}/clang/bin/ld.lld" HOSTLD=/usr/bin/ld CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="${GITHUB_WORKSPACE}/gcc/bin/aarch64-linux-android-" CROSS_COMPILE_ARM32="${GITHUB_WORKSPACE}/gcc/arm/bin/arm-linux-androideabi-" KCFLAGS="-Wno-error=stack-protector" certus_defconfig
-          make -j"$(nproc)" O=out \
-            ARCH=arm64 \
-            CC=clang \
-            LD="${GITHUB_WORKSPACE}/clang/bin/ld.lld" \
+
+          TOOLCHAIN="$GITHUB_WORKSPACE/toolchains"
+          test -x "$TOOLCHAIN/clang/bin/clang"
+          test -x "$TOOLCHAIN/clang/bin/ld.lld"
+          test -x "$TOOLCHAIN/gcc/bin/aarch64-linux-android-gcc"
+          test -x "$TOOLCHAIN/gcc/arm/bin/arm-linux-androideabi-gcc"
+
+          make O=out ARCH=arm64 \
+            CC="$TOOLCHAIN/clang/bin/clang" \
+            LD="$TOOLCHAIN/clang/bin/ld.lld" \
             HOSTLD=/usr/bin/ld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
-            CROSS_COMPILE="${GITHUB_WORKSPACE}/gcc/bin/aarch64-linux-android-" \
-            CROSS_COMPILE_ARM32="${GITHUB_WORKSPACE}/gcc/arm/bin/arm-linux-androideabi-" \
-            KCFLAGS="-Wno-error=stack-protector" \
+            CROSS_COMPILE="$TOOLCHAIN/gcc/bin/aarch64-linux-android-" \
+            CROSS_COMPILE_ARM32="$TOOLCHAIN/gcc/arm/bin/arm-linux-androideabi-" \
+            certus_defconfig
+
+          make -j"$(nproc)" O=out \
+            ARCH=arm64 \
+            CC="$TOOLCHAIN/clang/bin/clang" \
+            LD="$TOOLCHAIN/clang/bin/ld.lld" \
+            HOSTLD=/usr/bin/ld \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE="$TOOLCHAIN/gcc/bin/aarch64-linux-android-" \
+            CROSS_COMPILE_ARM32="$TOOLCHAIN/gcc/arm/bin/arm-linux-androideabi-" \
             2>&1 | tee build.log
 
       - name: Upload kernel image and build log
