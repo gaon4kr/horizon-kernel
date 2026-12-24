@@ -8,12 +8,22 @@ on:
     paths-ignore:
       - "**.md"
 
+env:
+  ARCH: arm64
+  DEFCONFIG: certus_defconfig
+  KBUILD_BUILD_USER: github-actions
+  KBUILD_BUILD_HOST: github-actions
+
 jobs:
   build:
     runs-on: ubuntu-22.04
+
     steps:
       - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
 
       - name: Checkout kernel source
         uses: actions/checkout@v4
@@ -21,19 +31,30 @@ jobs:
           fetch-depth: 1
           submodules: recursive
 
-      - name: Install host build dependencies
+      - name: Install build dependencies
         run: |
-          sudo apt-get update
           sudo apt-get install -y \
             bc bison build-essential ccache clang cpio curl flex \
-            git libelf-dev libncurses-dev libssl-dev python2 python3 unzip zip
+            git libelf-dev libncurses-dev libssl-dev unzip zip \
+            liblz4-tool zstd device-tree-compiler \
+            gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
+            binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi
 
       - name: Setup WireGuard in kernel tree
         run: |
-          sudo git clone --depth=1 https://git.zx2c4.com/wireguard-linux-compat /opt/wireguard-linux-compat
-          if [ ! -e net/wireguard ]; then
-            /opt/wireguard-linux-compat/kernel-tree-scripts/jury-rig.sh "$PWD"
+          set -euo pipefail
+
+          WIREGUARD_DIR="${RUNNER_TEMP}/wireguard-linux-compat"
+
+          git clone --depth=1 \
+            https://git.zx2c4.com/wireguard-linux-compat.git \
+            "${WIREGUARD_DIR}"
+
+          if [ ! -d net/wireguard ]; then
+            bash "${WIREGUARD_DIR}/kernel-tree-scripts/jury-rig.sh" "$PWD"
           fi
+
+          # Prevent the kernel tree from trying to fetch its own WireGuard copy.
           if [ -f scripts/fetch-latest-wireguard.sh ]; then
             printf '#!/bin/sh\nexit 0\n' > scripts/fetch-latest-wireguard.sh
             chmod +x scripts/fetch-latest-wireguard.sh
@@ -42,20 +63,25 @@ jobs:
       - name: Compile kernel
         shell: bash
         run: |
+          set -euo pipefail
           set -o pipefail
-          if [ -d "${{ github.workspace }}/clang/bin" ]; then
-            export PATH="${{ github.workspace }}/clang/bin:$PATH"
-          fi
+
+          export CROSS_COMPILE="aarch64-linux-gnu-"
+          export CROSS_COMPILE_ARM32="arm-linux-gnueabi-"
+          export CC="clang"
+          export CLANG_TRIPLE="aarch64-linux-gnu-"
+
           mkdir -p out
-          make O=out ARCH=arm64 cereus_defconfig
-          make -j"$(nproc)" O=out \
-            ARCH=arm64 \
-            CC=clang \
-            HOSTLD=/usr/bin/ld \
-            CLANG_TRIPLE=aarch64-linux-gnu- \
-            CROSS_COMPILE="${{ github.workspace }}/gcc/bin/aarch64-linux-android-" \
-            CROSS_COMPILE_ARM32="${{ github.workspace }}/gcc/arm/bin/arm-linux-androideabi-" \
-            2>&1 | tee build.log
+
+          {
+            make O=out ARCH="${ARCH}" "${DEFCONFIG}"
+            make -j"$(nproc)" O=out \
+              ARCH="${ARCH}" \
+              CC=clang \
+              CLANG_TRIPLE=aarch64-linux-gnu- \
+              CROSS_COMPILE="${CROSS_COMPILE}" \
+              CROSS_COMPILE_ARM32="${CROSS_COMPILE_ARM32}"
+          } 2>&1 | tee build.log
 
       - name: Upload kernel image and build log
         uses: actions/upload-artifact@v4
