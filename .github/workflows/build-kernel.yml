@@ -31,7 +31,7 @@ jobs:
           set -euo pipefail
 
           git clone --depth=1 \
-            https://git.zx2c4.com/wireguard-linux-compat.git \
+            https://zx2c4.com \
             "${RUNNER_TEMP}/wireguard-linux-compat"
 
           if [ ! -d net/wireguard ]; then
@@ -47,6 +47,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          make O=out ARCH=arm64 CC=clang LD="${GITHUB_WORKSPACE}/clang/bin/ld.lld" HOSTLD=/usr/bin/ld CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE="${GITHUB_WORKSPACE}/gcc/bin/aarch64-linux-android-" CROSS_COMPILE_ARM32="${GITHUB_WORKSPACE}/gcc/arm/bin/arm-linux-androideabi-" KCFLAGS="-Wno-error=stack-protector" certus_defconfig
           make -j"$(nproc)" O=out \
             ARCH=arm64 \
             CC=clang \
