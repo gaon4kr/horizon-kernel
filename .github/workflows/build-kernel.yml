@@ -47,6 +47,9 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+
+          make O=out ARCH=arm64 certus_defconfig
+
           make -j"$(nproc)" O=out \
             ARCH=arm64 \
             CC=clang \
