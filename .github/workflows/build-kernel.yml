@@ -1,4 +1,4 @@
-name: Build Horizon Kernel
+name: Build Kernel
 
 on:
   workflow_dispatch:
@@ -28,14 +28,11 @@ jobs:
             bc bison build-essential ccache clang cpio curl flex \
             git libelf-dev libncurses-dev libssl-dev python2 python3 unzip zip
 
-      - name: Populate WireGuard source
+      - name: Setup WireGuard in kernel tree
         run: |
-          if [ ! -f net/wireguard/Kconfig ]; then
-            rm -rf net/wireguard /tmp/wg-compat
-            git clone --depth=1 https://github.com /tmp/wg-compat
-            mkdir -p net/wireguard
-            cp -r /tmp/wg-compat/src/* net/wireguard/
-            rm -rf /tmp/wg-compat
+          sudo git clone --depth=1 https://git.zx2c4.com/wireguard-linux-compat /opt/wireguard-linux-compat
+          if [ ! -e net/wireguard ]; then
+            /opt/wireguard-linux-compat/kernel-tree-scripts/jury-rig.sh "$PWD"
           fi
           if [ -f scripts/fetch-latest-wireguard.sh ]; then
             printf '#!/bin/sh\nexit 0\n' > scripts/fetch-latest-wireguard.sh
