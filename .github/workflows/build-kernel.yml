@@ -19,12 +19,6 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /usr/local/lib/android
-          sudo rm -rf /opt/ghc
-
       - name: Checkout kernel source
         uses: actions/checkout@v4
         with:
@@ -54,7 +48,6 @@ jobs:
             bash "${WIREGUARD_DIR}/kernel-tree-scripts/jury-rig.sh" "$PWD"
           fi
 
-          # Prevent the kernel tree from trying to fetch its own WireGuard copy.
           if [ -f scripts/fetch-latest-wireguard.sh ]; then
             printf '#!/bin/sh\nexit 0\n' > scripts/fetch-latest-wireguard.sh
             chmod +x scripts/fetch-latest-wireguard.sh
