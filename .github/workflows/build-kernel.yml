@@ -23,50 +23,41 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            bc bison build-essential ccache clang cpio curl flex \
+            bc bison build-essential ccache cpio curl flex \
             git libelf-dev libncurses-dev libssl-dev unzip zip \
             liblz4-tool zstd device-tree-compiler
 
-      - name: Download Android kernel toolchains
+      - name: Download Android NDK toolchain
         shell: bash
         run: |
           set -euo pipefail
 
-          mkdir -p "$GITHUB_WORKSPACE/toolchains"
-          cd "$GITHUB_WORKSPACE/toolchains"
+          TOOLCHAINS="$GITHUB_WORKSPACE/toolchains"
+          NDK_VERSION="r21e"
+          NDK_ARCHIVE="android-ndk-${NDK_VERSION}-linux-x86_64.zip"
+          NDK_URL="https://dl.google.com/android/repository/${NDK_ARCHIVE}"
 
-          # Clang 10 is a suitable legacy Clang toolchain for Linux 4.9 Android kernels.
-          curl -fL --retry 3 \
-            https://github.com/llvm/llvm-project/releases/download/llvmorg-10.0.0/clang+llvm-10.0.0-x86_64-linux-gnu-ubuntu-18.04.tar.xz \
-            -o clang.tar.xz
-          mkdir clang
-          tar -xJf clang.tar.xz --strip-components=1 -C clang
-          rm clang.tar.xz
+          mkdir -p "$TOOLCHAINS"
+          curl -fL --retry 3 "$NDK_URL" -o "$TOOLCHAINS/$NDK_ARCHIVE"
+          unzip -q "$TOOLCHAINS/$NDK_ARCHIVE" -d "$TOOLCHAINS"
+          rm "$TOOLCHAINS/$NDK_ARCHIVE"
 
-          # Android GCC 4.9 toolchains for the 64-bit and 32-bit kernel targets.
-          curl -fL --retry 3 \
-            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/heads/master.tar.gz \
-            -o gcc-aarch64.tar.gz
-          mkdir -p gcc
-          tar -xzf gcc-aarch64.tar.gz -C gcc
-          rm gcc-aarch64.tar.gz
+          NDK="$TOOLCHAINS/android-ndk-${NDK_VERSION}"
+          LLVM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 
-          curl -fL --retry 3 \
-            https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/+archive/refs/heads/master.tar.gz \
-            -o gcc-arm.tar.gz
-          mkdir -p gcc/arm
-          tar -xzf gcc-arm.tar.gz -C gcc/arm
-          rm gcc-arm.tar.gz
+          test -x "$LLVM/clang"
+          test -x "$LLVM/ld.lld"
+          test -x "$LLVM/aarch64-linux-android21-clang"
+          test -x "$LLVM/armv7a-linux-androideabi21-clang"
 
-          chmod +x clang/bin/clang clang/bin/ld.lld \
-            gcc/bin/aarch64-linux-android-gcc \
-            gcc/arm/bin/arm-linux-androideabi-gcc
+          echo "NDK=$NDK" >> "$GITHUB_ENV"
+          echo "LLVM=$LLVM" >> "$GITHUB_ENV"
 
-          clang/bin/clang --version
-          gcc/bin/aarch64-linux-android-gcc --version
-          gcc/arm/bin/arm-linux-androideabi-gcc --version
+          "$LLVM/clang" --version
+          "$LLVM/ld.lld" --version
 
       - name: Setup WireGuard in kernel tree
+        shell: bash
         run: |
           set -euo pipefail
 
@@ -89,29 +80,25 @@ jobs:
           set -euo pipefail
           set -o pipefail
 
-          TOOLCHAIN="$GITHUB_WORKSPACE/toolchains"
-          test -x "$TOOLCHAIN/clang/bin/clang"
-          test -x "$TOOLCHAIN/clang/bin/ld.lld"
-          test -x "$TOOLCHAIN/gcc/bin/aarch64-linux-android-gcc"
-          test -x "$TOOLCHAIN/gcc/arm/bin/arm-linux-androideabi-gcc"
-
           make O=out ARCH=arm64 \
-            CC="$TOOLCHAIN/clang/bin/clang" \
-            LD="$TOOLCHAIN/clang/bin/ld.lld" \
+            CC="$LLVM/clang" \
+            LD="$LLVM/ld.lld" \
+            HOSTCC=clang \
             HOSTLD=/usr/bin/ld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
-            CROSS_COMPILE="$TOOLCHAIN/gcc/bin/aarch64-linux-android-" \
-            CROSS_COMPILE_ARM32="$TOOLCHAIN/gcc/arm/bin/arm-linux-androideabi-" \
+            CROSS_COMPILE="$LLVM/aarch64-linux-android-" \
+            CROSS_COMPILE_ARM32="$LLVM/arm-linux-androideabi-" \
             certus_defconfig
 
           make -j"$(nproc)" O=out \
             ARCH=arm64 \
-            CC="$TOOLCHAIN/clang/bin/clang" \
-            LD="$TOOLCHAIN/clang/bin/ld.lld" \
+            CC="$LLVM/clang" \
+            LD="$LLVM/ld.lld" \
+            HOSTCC=clang \
             HOSTLD=/usr/bin/ld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
-            CROSS_COMPILE="$TOOLCHAIN/gcc/bin/aarch64-linux-android-" \
-            CROSS_COMPILE_ARM32="$TOOLCHAIN/gcc/arm/bin/arm-linux-androideabi-" \
+            CROSS_COMPILE="$LLVM/aarch64-linux-android-" \
+            CROSS_COMPILE_ARM32="$LLVM/arm-linux-androideabi-" \
             2>&1 | tee build.log
 
       - name: Upload kernel image and build log
