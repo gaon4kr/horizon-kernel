@@ -75,10 +75,10 @@ jobs:
           fi
 
       - name: Compile kernel
+        id: compile
         shell: bash
         run: |
           set -euo pipefail
-          set -o pipefail
 
           make O=out ARCH=arm64 \
             CC="$LLVM/clang" \
@@ -101,14 +101,30 @@ jobs:
             CROSS_COMPILE_ARM32="$LLVM/arm-linux-androideabi-" \
             2>&1 | tee build.log
 
+      - name: Show build errors
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f build.log ]; then
+            echo "=== Compiler and make errors ==="
+            grep -n -B 8 -A 12 -E \
+              'error:|fatal error:|undefined reference|No rule to make target|Error [0-9]+' \
+              build.log | tail -n 250 || true
+
+            echo "=== Last 150 log lines ==="
+            tail -n 150 build.log
+          else
+            echo "build.log was not created; the failure may have occurred during configuration."
+          fi
+
       - name: Upload kernel image and build log
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: kernel-image
+          name: kernel-build
+          if-no-files-found: warn
           path: |
             out/arch/arm64/boot/Image.gz-dtb
             out/arch/arm64/boot/Image.gz
             out/arch/arm64/boot/Image
             build.log
-          if-no-files-found: warn
