@@ -82,7 +82,6 @@ jobs:
 
           make O=out ARCH=arm64 \
             CC="$LLVM/clang" \
-            LD="$LLVM/ld.lld" \
             HOSTCC=clang \
             HOSTLD=/usr/bin/ld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
@@ -93,7 +92,6 @@ jobs:
           make -j"$(nproc)" O=out \
             ARCH=arm64 \
             CC="$LLVM/clang" \
-            LD="$LLVM/ld.lld" \
             HOSTCC=clang \
             HOSTLD=/usr/bin/ld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
