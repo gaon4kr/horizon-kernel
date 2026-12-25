@@ -1,0 +1,62 @@
+name: Backport Android 16 4.9 Fixes
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_branch:
+        description: "Existing branch to copy from"
+        required: true
+        default: "main"
+      target_branch:
+        description: "New branch to create and push"
+        required: true
+        default: "a16-gsi-49"
+      source_repo:
+        description: "Repo containing the commit to cherry-pick (full https URL)"
+        required: true
+        default: "https://github.com/xbill9/REPLACE_ME.git"
+      commit:
+        description: "Commit SHA to cherry-pick"
+        required: true
+        default: "bf173c3ec796"
+
+permissions:
+  contents: write
+
+jobs:
+  cherry-pick:
+    runs-on: ubuntu-latest
+    env:
+      BASE_BRANCH: ${{ inputs.base_branch }}
+      TARGET_BRANCH: ${{ inputs.target_branch }}
+      SOURCE_REPO: ${{ inputs.source_repo }}
+      COMMIT: ${{ inputs.commit }}
+    steps:
+      - name: Checkout base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base_branch }}
+          fetch-depth: 0
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Create target branch
+        run: git checkout -b "$TARGET_BRANCH"
+
+      - name: Fetch source commit and cherry-pick
+        run: |
+          git remote add ref "$SOURCE_REPO"
+          git fetch ref "$COMMIT"
+          if ! git cherry-pick -x "$COMMIT"; then
+            echo "::error::Conflict while cherry-picking $COMMIT. Diff below:"
+            git status
+            git diff || true
+            git cherry-pick --abort || true
+            exit 1
+          fi
+
+      - name: Push new branch
+        run: git push -u origin "$TARGET_BRANCH"
