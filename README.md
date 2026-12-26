@@ -12,9 +12,9 @@ measured performance and stability on Android 12+ (GSI / Lineage) with the 0.6 A
 - No built-in root (use Magisk / APatch).
 
 ## Branches
-- `alps-0.6` — stable, recommended.
-- `horizon-s` — CI flashable-zip packaging + docs + tuning script.
-- `0.6-test` — experimental (built-in WLAN); may not boot. Do not daily-drive.
+- `alps-0.6` — stable.
+- `horizon-s` — CI flashable-zip packaging + docs + tuning script, main branch.
+- `0.6-test` — experimental (built-in WLAN); may not boot. Do not use.
 
 ## Build (CI)
 Push to any branch or run **Build Kernel** manually. Artifacts:
