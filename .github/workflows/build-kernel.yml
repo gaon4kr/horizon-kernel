@@ -5,8 +5,8 @@ on:
   push:
     branches:
       - "**"
-    paths-ignore:
-      - "**.md"
+  paths-ignore:
+    - "**.md"
 
 jobs:
   build:
@@ -74,6 +74,29 @@ jobs:
             chmod +x scripts/fetch-latest-wireguard.sh
           fi
 
+      - name: Fetch connectivity module source (alps-mp-q0.mp1 / CONNAC 6765)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          CONN="$GITHUB_WORKSPACE/../vendor/mediatek/kernel_modules/connectivity"
+          BR="android-10-release-qof"
+          BASE="https://github.com/MotorolaMobilityLLC"
+
+          mkdir -p "$CONN/wlan/core"
+          git clone --depth=1 -b "$BR" \
+            "$BASE/vendor-mediatek-kernel_modules-connectivity-common" "$CONN/common"
+          git clone --depth=1 -b "$BR" \
+            "$BASE/vendor-mediatek-kernel_modules-connectivity-wlan-adaptor" "$CONN/wlan/adaptor"
+          git clone --depth=1 -b "$BR" \
+            "$BASE/vendor-mediatek-kernel_modules-connectivity-wlan-core-gen4m" "$CONN/wlan/core/gen4m"
+
+          test -d "$CONN/common"
+          test -d "$CONN/wlan/adaptor"
+          test -d "$CONN/wlan/core/gen4m"
+          echo "Connectivity source ready at: $CONN"
+          ls -l "$CONN" "$CONN/wlan" "$CONN/wlan/core"
+
       - name: Compile kernel
         id: compile
         shell: bash
@@ -97,6 +120,7 @@ jobs:
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE="$LLVM/aarch64-linux-android-" \
             CROSS_COMPILE_ARM32="$LLVM/arm-linux-androideabi-" \
+            CONFIG_WLAN_DRV_BUILD_IN=y \
             2>&1 | tee build.log
 
       - name: Show build errors
