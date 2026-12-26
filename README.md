@@ -19,7 +19,7 @@ measured performance and stability on Android 12+ (GSI / Lineage) with the 0.6 A
 ## Build (CI)
 Push to any branch or run **Build Kernel** manually. Artifacts:
 - `kernel-build` — `Image.gz-dtb` + `build.log`.
-- `HorizonKernel-flashable` — ready-to-flash AnyKernel3 zip (from `0.6-improve`).
+- `HorizonKernel-flashable` — ready-to-flash AnyKernel3 zip (from `horizon-s`).
 
 ## Install
 1. Back up boot: `dd if=/dev/block/mmcblk0p28 of=/sdcard/boot_backup.img`
