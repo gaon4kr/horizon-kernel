@@ -13,7 +13,7 @@ measured performance and stability on Android 12+ (GSI / Lineage) with the 0.6 A
 
 ## Branches
 - `alps-0.6` — stable, recommended.
-- `0.6-improve` — CI flashable-zip packaging + docs + tuning script.
+- `horizon-s` — CI flashable-zip packaging + docs + tuning script.
 - `0.6-test` — experimental (built-in WLAN); may not boot. Do not daily-drive.
 
 ## Build (CI)
@@ -34,6 +34,7 @@ Measured: median frame 34 ms → 13 ms, legacy jank 84% → 0%.
 - WiFi/BT rely on prebuilt 0.6-vendor modules; kernel config changes must preserve
   their symbol ABI (`CONFIG_MODVERSIONS`).
 - Google-app voice input may be silent on this GSI+vendor (vendor audio DSP); other apps work.
+- Google app / services cannot hear the mic at all, the kernel is fine. It's normal, same thing happened on the stock ROM.
 
 ## Credits
 - gaon4kr (Horizon Kernel).
