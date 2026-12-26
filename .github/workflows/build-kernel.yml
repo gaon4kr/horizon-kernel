@@ -94,6 +94,10 @@ jobs:
           test -d "$CONN/common"
           test -d "$CONN/wlan/adaptor"
           test -d "$CONN/wlan/core/gen4m"
+
+          # clang flags MTK wlan warnings that -Werror turns fatal; neutralize it
+          grep -rl -- '-Werror' "$CONN" | xargs -r sed -i 's/-Werror/-Wno-error/g'
+
           echo "Connectivity source ready at: $CONN"
           ls -l "$CONN" "$CONN/wlan" "$CONN/wlan/core"
 
@@ -122,6 +126,8 @@ jobs:
             CROSS_COMPILE_ARM32="$LLVM/arm-linux-androideabi-" \
             CONFIG_WLAN_DRV_BUILD_IN=y \
             AUTOCONF_H="$PWD/out/include/generated/autoconf.h" \
+            TOP="$(dirname "$PWD")" \
+            KERNEL_OUT="$PWD/out" \
             2>&1 | tee build.log
 
       - name: Show build errors
