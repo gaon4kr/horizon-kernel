@@ -24,6 +24,17 @@ s 16777216 /proc/sys/net/core/wmem_max
 # Keep congestion window after idle -> throughput/ping stay stable after pauses.
 s 0 /proc/sys/net/ipv4/tcp_slow_start_after_idle
 
+# Discover path MTU (avoid fragmentation blackholes); faster handshake (TFO).
+s 1 /proc/sys/net/ipv4/tcp_mtu_probing
+s 3 /proc/sys/net/ipv4/tcp_fastopen
+
+# Softirq throughput under load.
+s 2000 /proc/sys/net/core/netdev_max_backlog
+s 600 /proc/sys/net/core/netdev_budget
+
+# Prefer low latency over batched throughput (older kernels expose this).
+s 1 /proc/sys/net/ipv4/tcp_low_latency
+
 # BBR if the kernel exposes it (enabled via CONFIG_TCP_CONG_BBR).
 if grep -qw bbr /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null; then
   s bbr /proc/sys/net/ipv4/tcp_congestion_control
