@@ -1,9 +1,11 @@
 #!/system/bin/sh
-# Horizon Kernel - revert horizon_perf.sh to previous defaults.
+# Horizon Kernel - revert the RUNTIME knobs set by horizon_perf.sh:
+#   foreground boost back to 5, GED DVFS margin back to 10%.
 # Run as root: sh horizon_perf_off.sh   (no reboot needed)
-# Restores: foreground boost 5, touch boost OPP idx 2 / 100ms,
-#           deep idle states re-enabled, GED DVFS margin 100 (10%).
-# top-app boost stays 10 and schedutil rates stay 0/20000 (kernel defaults).
+# NOTE: touch boost (tchbst.h), idle policy (cpuidle-mt67xx_v2.c) and
+# schedutil rates are baked into the kernel; reverting those means
+# reflashing the previous kernel zip (keep your boot backup).
+# top-app boost stays 10 (kernel-era baseline).
 # Credit: gaon4kr
 
 LOG=/data/local/tmp/horizon_perf_off.log
@@ -18,23 +20,7 @@ w() {
   fi
 }
 
-STUNE=/dev/stune
-w 5 "$STUNE/foreground/schedtune.boost"
-
-UTCH=/proc/perfmgr/tchbst/user/usrtch
-w "touch_opp 2"        "$UTCH"
-w "duration 100000000" "$UTCH"
-
-# Re-enable only the states horizon_perf.sh disabled (match by name).
-for cpu in /sys/devices/system/cpu/cpu[0-7]; do
-  for st in "$cpu"/cpuidle/state*; do
-    [ -d "$st" ] || continue
-    case "$(cat "$st/name" 2>/dev/null)" in
-      dpidle|SODI3|SODI|MCDI|slidle) w 0 "$st/disable" ;;
-    esac
-  done
-done
-
-w 100 /sys/module/ged/parameters/gx_fb_dvfs_margin
+w 5  /dev/stune/foreground/schedtune.boost
+w 10 /sys/kernel/debug/ged/hal/dvfs_margin_value
 
 echo "horizon_perf_off done $(date)" >> "$LOG"
