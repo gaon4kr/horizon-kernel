@@ -42,6 +42,13 @@ w() {
   fi
 }
 
+# GED control/monitoring nodes live in debugfs; mount it if not mounted.
+# (Requires the Remine R1 kernel with CONFIG_DEBUG_FS=y.)
+if [ ! -d /sys/kernel/debug/ged ]; then
+  mount -t debugfs debugfs /sys/kernel/debug 2>>"$LOG" \
+    || echo "FAIL mount debugfs" >> "$LOG"
+fi
+
 # 1) CPU priority: top-app AND foreground (SystemUI renders notifications,
 #    charging animation, shade) get max boost + idle-core preference.
 w 1  "$STUNE/top-app/schedtune.prefer_idle"
