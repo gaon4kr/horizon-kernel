@@ -63,6 +63,17 @@ w 10 "$STUNE/foreground/schedtune.boost"
 w 1  /sys/module/ged/parameters/boost_gpu_enable
 w 20 /sys/kernel/debug/ged/hal/dvfs_margin_value
 
+# 3) FPSGO FBT: +10% CPU frequency headroom during frame boost.
+#    bhr semantics verified in fbt_cpu.c: boost floor = (clus_floor% + bhr)%
+#    of max freq; fbt_cpu_set_bhr validates 0-100; default 0.
+w 10 /sys/module/fbt_cpu/parameters/bhr
+
+# 4) GED KPI frame-aware CPU/GPU boost: defaults verified =1 in ged_kpi.c;
+#    assert them so the state survives any vendor-side reset.
+w 1 /sys/module/ged/parameters/is_GED_KPI_enabled
+w 1 /sys/module/ged/parameters/enable_cpu_boost
+w 1 /sys/module/ged/parameters/enable_gpu_boost
+
 # Record the real GPU OPP table for the repo's knowledge.
 [ -e /proc/gpufreq/gpufreq_opp_dump ] && cat /proc/gpufreq/gpufreq_opp_dump >> "$LOG"
 
