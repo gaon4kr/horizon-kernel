@@ -27,23 +27,38 @@ jobs:
             git libelf-dev libncurses-dev libssl-dev unzip zip \
             liblz4-tool zstd device-tree-compiler
 
-      - name: Download Android NDK toolchain
+      - name: Cache Android NDK
+        uses: actions/cache@v4
+        with:
+          path: toolchains
+          key: android-ndk-r21e-linux-x86_64
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ github.sha }}
+          restore-keys: |
+            ccache-
+
+      - name: Download Android NDK toolchain (skipped when cached)
         shell: bash
         run: |
           set -euo pipefail
 
           TOOLCHAINS="$GITHUB_WORKSPACE/toolchains"
           NDK_VERSION="r21e"
-          NDK_ARCHIVE="android-ndk-${NDK_VERSION}-linux-x86_64.zip"
-          NDK_URL="https://dl.google.com/android/repository/${NDK_ARCHIVE}"
-
-          mkdir -p "$TOOLCHAINS"
-          curl -fL --retry 3 "$NDK_URL" -o "$TOOLCHAINS/$NDK_ARCHIVE"
-          unzip -q "$TOOLCHAINS/$NDK_ARCHIVE" -d "$TOOLCHAINS"
-          rm "$TOOLCHAINS/$NDK_ARCHIVE"
-
           NDK="$TOOLCHAINS/android-ndk-${NDK_VERSION}"
           LLVM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+
+          if [ ! -x "$LLVM/clang" ]; then
+            NDK_ARCHIVE="android-ndk-${NDK_VERSION}-linux-x86_64.zip"
+            NDK_URL="https://dl.google.com/android/repository/${NDK_ARCHIVE}"
+            mkdir -p "$TOOLCHAINS"
+            curl -fL --retry 3 "$NDK_URL" -o "$TOOLCHAINS/$NDK_ARCHIVE"
+            unzip -q "$TOOLCHAINS/$NDK_ARCHIVE" -d "$TOOLCHAINS"
+            rm "$TOOLCHAINS/$NDK_ARCHIVE"
+          fi
 
           test -x "$LLVM/clang"
           test -x "$LLVM/ld.lld"
@@ -74,6 +89,14 @@ jobs:
             chmod +x scripts/fetch-latest-wireguard.sh
           fi
 
+      - name: Setup ccache
+        shell: bash
+        run: |
+          set -euo pipefail
+          ccache -M 5G
+          ccache -z
+          echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
+
       - name: Compile kernel
         id: compile
         shell: bash
@@ -81,7 +104,7 @@ jobs:
           set -euo pipefail
 
           make O=out ARCH=arm64 \
-            CC="$LLVM/clang" \
+            CC="ccache $LLVM/clang" \
             HOSTCC=clang \
             HOSTLD=/usr/bin/ld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
@@ -91,13 +114,18 @@ jobs:
 
           make -j"$(nproc)" O=out \
             ARCH=arm64 \
-            CC="$LLVM/clang" \
+            CC="ccache $LLVM/clang" \
             HOSTCC=clang \
             HOSTLD=/usr/bin/ld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE="$LLVM/aarch64-linux-android-" \
             CROSS_COMPILE_ARM32="$LLVM/arm-linux-androideabi-" \
             2>&1 | tee build.log
+
+      - name: ccache statistics
+        if: always()
+        shell: bash
+        run: ccache -s || true
 
       - name: Package flashable AnyKernel3 zip
         if: success()
