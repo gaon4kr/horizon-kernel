@@ -229,7 +229,7 @@ static int mt_ ## name ## _proc_open(struct inode *inode, struct file *file)\
 		.owner = THIS_MODULE,	\
 		.open = mt_ ## name ## _proc_open,	\
 		.read = seq_read,	\
-		.llseek = seq_lseq,	\
+		.llseek = seq_lseek,	\
 		.release = single_release,	\
 	}
 #define PROC_ENTRY(name) \
