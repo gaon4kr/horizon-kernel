@@ -121,8 +121,8 @@ jobs:
           fi
 
           cp scripts/anykernel.sh "$AK/anykernel.sh"
-          (cd "$AK" && zip -q -r "$GITHUB_WORKSPACE/HorizonKernel-flashable.zip" .)
-          ls -l "$GITHUB_WORKSPACE/HorizonKernel-flashable.zip"
+          (cd "$AK" && zip -q -r "$GITHUB_WORKSPACE/RemineR1-flashable.zip" .)
+          ls -l "$GITHUB_WORKSPACE/RemineR1-flashable.zip"
 
       - name: Show build errors
         if: failure()
@@ -156,6 +156,6 @@ jobs:
         uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: HorizonKernel-flashable
+          name: RemineR1-flashable
           if-no-files-found: error
-          path: HorizonKernel-flashable.zip
+          path: RemineR1-flashable.zip
