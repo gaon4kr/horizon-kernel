@@ -19,7 +19,7 @@ measured performance and stability on Android 12+ (GSI / Lineage) with the 0.6 A
 ## Build (CI)
 Push to any branch or run **Build Kernel** manually. Artifacts:
 - `kernel-build` — `Image.gz-dtb` + `build.log`.
-- `HorizonKernel-flashable` — ready-to-flash AnyKernel3 zip (from `horizon-s`).
+- `RemineR1-flashable` — ready-to-flash AnyKernel3 zip (from `horizon-s`).
 
 ## Install
 1. Back up boot: `dd if=/dev/block/mmcblk0p28 of=/sdcard/boot_backup.img`
@@ -29,6 +29,18 @@ Push to any branch or run **Build Kernel** manually. Artifacts:
 ## Optional tuning (verified)
 Copy `scripts/horizon_perf.sh` to `/data/adb/service.d/horizon_perf.sh`, `chmod 755`, reboot.
 Measured: median frame 34 ms → 13 ms, legacy jank 84% → 0%.
+
+## Performance tweaks
+- schedtune top-app + foreground boost=10, prefer_idle=1 — median frame 34 ms → 13 ms, legacy jank 84% → 0% (measured).
+- Touch boost: max OPP, 300 ms window.
+- Runtime idle: WFI only — no 2–5 ms deep-idle exit on popups.
+- GPU OPP ladder: 600–830 MHz in 25 MHz steps.
+- GPU DVFS margin: 20%.
+- FPSGO FBT: +10% frame-boost CPU headroom.
+- GED KPI frame-aware CPU/GPU boost: enabled.
+- TCP: BBR + 8 MB buffer ceilings.
+- I/O: deadline scheduler.
+- Smart battery saver: 30 s after screen-off, skips music/downloads.
 
 ## Notes / known limits
 - WiFi/BT rely on prebuilt 0.6-vendor modules; kernel config changes must preserve
