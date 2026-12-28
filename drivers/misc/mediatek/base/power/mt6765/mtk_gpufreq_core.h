@@ -26,17 +26,44 @@
 /**************************************************
  * MT6762 segment_2 : GPU DVFS OPP table Setting
  **************************************************/
-#define SEG2_GPU_DVFS_FREQ0			(800000)/* KHz */
-#define SEG2_GPU_DVFS_FREQ1			(500000)/* KHz */
-#define SEG2_GPU_DVFS_FREQ2			(400000)/* KHz */
+/* Remine: fine-grained 600-830 MHz ladder, 25 MHz steps (30 at top).
+ * Voltages interpolated between the proven-stable anchors
+ * 500 MHz @ 700 mV and 800 MHz @ 800 mV, rounded UP to the
+ * 6.25 mV grid (VOLT_NORMALIZATION). 830 MHz extrapolates the
+ * same slope (+12.5 mV over the 800 MHz anchor). VSRAM stays
+ * 875 mV for every point, as in the stock table. */
+#define SEG2_GPU_DVFS_FREQ0			(830000)/* KHz */
+#define SEG2_GPU_DVFS_FREQ1			(800000)/* KHz */
+#define SEG2_GPU_DVFS_FREQ2			(775000)/* KHz */
+#define SEG2_GPU_DVFS_FREQ3			(750000)/* KHz */
+#define SEG2_GPU_DVFS_FREQ4			(725000)/* KHz */
+#define SEG2_GPU_DVFS_FREQ5			(700000)/* KHz */
+#define SEG2_GPU_DVFS_FREQ6			(675000)/* KHz */
+#define SEG2_GPU_DVFS_FREQ7			(650000)/* KHz */
+#define SEG2_GPU_DVFS_FREQ8			(625000)/* KHz */
+#define SEG2_GPU_DVFS_FREQ9			(600000)/* KHz */
 
-#define SEG2_GPU_DVFS_VOLT0			(80000)	/* mV x 100 */
-#define SEG2_GPU_DVFS_VOLT1			(70000)	/* mV x 100 */
-#define SEG2_GPU_DVFS_VOLT2			(65000)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VOLT0			(81250)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VOLT1			(80000)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VOLT2			(79375)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VOLT3			(78750)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VOLT4			(77500)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VOLT5			(76875)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VOLT6			(76250)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VOLT7			(75000)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VOLT8			(74375)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VOLT9			(73750)	/* mV x 100 */
 
 #define SEG2_GPU_DVFS_VSRAM0			(87500)	/* mV x 100 */
 #define SEG2_GPU_DVFS_VSRAM1			(87500)	/* mV x 100 */
 #define SEG2_GPU_DVFS_VSRAM2			(87500)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VSRAM3			(87500)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VSRAM4			(87500)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VSRAM5			(87500)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VSRAM6			(87500)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VSRAM7			(87500)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VSRAM8			(87500)	/* mV x 100 */
+#define SEG2_GPU_DVFS_VSRAM9			(87500)	/* mV x 100 */
 
 /**************************************************
  * MT6765 segment_3 : GPU DVFS OPP table Setting
@@ -86,7 +113,7 @@
 /**************************************************
  * PMIC Setting
  **************************************************/
-#define VGPU_MAX_VOLT				(SEG3_GPU_DVFS_VOLT0)
+#define VGPU_MAX_VOLT				(SEG2_GPU_DVFS_VOLT0)/* Remine: 812.5 mV for the 830 MHz point */
 #define VSRAM_GPU_MAX_VOLT			(SEG3_GPU_DVFS_VSRAM0)
 #define DELAY_FACTOR				(625)
 #define PMIC_SRCLKEN_HIGH_TIME_US		(1000)	/* spec is 1(ms) */
@@ -202,7 +229,7 @@ static int mt_ ## name ## _proc_open(struct inode *inode, struct file *file)\
 		.owner = THIS_MODULE,	\
 		.open = mt_ ## name ## _proc_open,	\
 		.read = seq_read,	\
-		.llseek = seq_lseek,	\
+		.llseek = seq_lseq,	\
 		.release = single_release,	\
 	}
 #define PROC_ENTRY(name) \
