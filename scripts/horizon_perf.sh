@@ -8,7 +8,7 @@
 #      so the durable control point is the HAL setter, not the margin param.
 # Baked into the kernel already (no script needed):
 #   - schedutil up=0/down=20000 (cpufreq_schedutil.c defines)
-#   - touch boost max OPP / 300ms (tchbst.h)
+#   - touch boost max OPP / 300ms (tchbst.h) + kernel input-hook ktch
 #   - runtime idle = WFI only (cpuidle-mt67xx_v2.c)
 #   - GPU OPP ladder 600-830 MHz in 25 MHz steps (gpufreq SEG2 table):
 #     the table's own 600 MHz minimum is the floor, so NO GED freq clamp
@@ -55,6 +55,11 @@ w 1  "$STUNE/top-app/schedtune.prefer_idle"
 w 10 "$STUNE/top-app/schedtune.boost"
 w 1  "$STUNE/foreground/schedtune.prefer_idle"
 w 10 "$STUNE/foreground/schedtune.boost"
+
+# Foreground focus: background groups get zero boost (Android's default,
+# asserted here so nothing else can raise them).
+w 0 "$STUNE/background/schedtune.boost"
+w 0 "$STUNE/system-background/schedtune.boost"
 
 # 2) GPU: 20% DVFS margin so load spikes target a higher OPP sooner.
 #    Setter verified in ged_dvfs.c (ged_dvfs_margin_value): 0~100 ->
