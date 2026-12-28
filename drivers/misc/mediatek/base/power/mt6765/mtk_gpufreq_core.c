@@ -137,6 +137,13 @@ static struct g_opp_table_info g_opp_table_segment2[] = {
 GPUOP(SEG2_GPU_DVFS_FREQ0, SEG2_GPU_DVFS_VOLT0, SEG2_GPU_DVFS_VSRAM0, 0),
 GPUOP(SEG2_GPU_DVFS_FREQ1, SEG2_GPU_DVFS_VOLT1, SEG2_GPU_DVFS_VSRAM1, 1),
 GPUOP(SEG2_GPU_DVFS_FREQ2, SEG2_GPU_DVFS_VOLT2, SEG2_GPU_DVFS_VSRAM2, 2),
+GPUOP(SEG2_GPU_DVFS_FREQ3, SEG2_GPU_DVFS_VOLT3, SEG2_GPU_DVFS_VSRAM3, 3),
+GPUOP(SEG2_GPU_DVFS_FREQ4, SEG2_GPU_DVFS_VOLT4, SEG2_GPU_DVFS_VSRAM4, 4),
+GPUOP(SEG2_GPU_DVFS_FREQ5, SEG2_GPU_DVFS_VOLT5, SEG2_GPU_DVFS_VSRAM5, 5),
+GPUOP(SEG2_GPU_DVFS_FREQ6, SEG2_GPU_DVFS_VOLT6, SEG2_GPU_DVFS_VSRAM6, 6),
+GPUOP(SEG2_GPU_DVFS_FREQ7, SEG2_GPU_DVFS_VOLT7, SEG2_GPU_DVFS_VSRAM7, 7),
+GPUOP(SEG2_GPU_DVFS_FREQ8, SEG2_GPU_DVFS_VOLT8, SEG2_GPU_DVFS_VSRAM8, 8),
+GPUOP(SEG2_GPU_DVFS_FREQ9, SEG2_GPU_DVFS_VOLT9, SEG2_GPU_DVFS_VSRAM9, 9),
 };
 static struct g_opp_table_info g_opp_table_segment3[] = {
 GPUOP(SEG3_GPU_DVFS_FREQ0, SEG3_GPU_DVFS_VOLT0, SEG3_GPU_DVFS_VSRAM0, 0),
@@ -2605,6 +2612,9 @@ static int __mt_gpufreq_pdrv_probe(struct platform_device *pdev)
 
 #ifdef MT_GPUFREQ_LOW_BATT_VOLT_PROTECT
 	g_low_batt_limited_idx_lvl_0 = 0;
+	/* Remine: no OPP may be <= 485 MHz with the 600 MHz floor;
+	 * clamp to the lowest OPP instead of leaving idx 0 (max). */
+	g_low_batt_limited_idx_lvl_2 = g_opp_idx_num - 1;
 	for (i = 0; i < g_opp_idx_num; i++) {
 		if (g_opp_table[i].gpufreq_khz <=
 			MT_GPUFREQ_LOW_BATT_VOLT_LIMIT_FREQ) {
@@ -2618,8 +2628,9 @@ static int __mt_gpufreq_pdrv_probe(struct platform_device *pdev)
 
 #ifdef MT_GPUFREQ_BATT_PERCENT_PROTECT
 	g_batt_percent_limited_idx_lv_0 = 0;
+	/* Remine: default to lowest OPP if no exact 485 MHz match. */
+	g_batt_percent_limited_idx_lv_1 = g_opp_idx_num - 1;
 	for (i = 0; i < g_opp_idx_num; i++) {
-		g_batt_percent_limited_idx_lv_1 = 0;
 		if (g_opp_table[i].gpufreq_khz ==
 			MT_GPUFREQ_BATT_PERCENT_LIMIT_FREQ) {
 			g_batt_percent_limited_idx_lv_1 = i;
@@ -2632,6 +2643,8 @@ static int __mt_gpufreq_pdrv_probe(struct platform_device *pdev)
 
 #ifdef MT_GPUFREQ_BATT_OC_PROTECT
 	g_batt_oc_limited_idx_lvl_0 = 0;
+	/* Remine: default to lowest OPP if no OPP <= 485 MHz exists. */
+	g_batt_oc_limited_idx_lvl_1 = g_opp_idx_num - 1;
 	for (i = 0; i < g_opp_idx_num; i++) {
 		if (g_opp_table[i].gpufreq_khz <=
 			MT_GPUFREQ_BATT_OC_LIMIT_FREQ) {
