@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2018 MediaTek Inc.
  *
- * This program is free software: you can redistribute it and/or modify
+ * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 2 as
  * published by the Free Software Foundation.
  *
@@ -30,10 +30,13 @@
 
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 
-/*tchbst 100 ms*/
-#define TOUCH_TIMEOUT_NSEC 100000000
+/*tchbst 300 ms, max OPP: overlay animations stay boosted to their last frame.
+ *OPP idx 0 = highest freq (mt_cpufreq_api.c clamps to idx 0).
+ *Stock was idx 2 / 100 ms - too weak/short for popup animations.
+ */
+#define TOUCH_TIMEOUT_NSEC 300000000
 #define TOUCH_BOOST_EAS 80
-#define TOUCH_BOOST_OPP 2
+#define TOUCH_BOOST_OPP 0
 #define TOUCH_FSTB_ACTIVE_US 100000
 
 /*touch boost parent*/
