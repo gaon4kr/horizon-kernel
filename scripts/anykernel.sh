@@ -1,7 +1,7 @@
 ### AnyKernel3 - Redmi 6 (cereus)
 
 properties() { '
-kernel.string=Horizon Kernel by gaon4kr
+kernel.string=Remine R1 by gaon4kr
 do.devicecheck=1
 do.modules=0
 do.systemless=1
