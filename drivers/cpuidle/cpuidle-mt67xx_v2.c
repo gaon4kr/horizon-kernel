@@ -90,62 +90,80 @@ static int mtk_rgidle_enter(struct cpuidle_device *dev,
 	return rgidle_enter(smp_processor_id());
 }
 
+/*
+ * Horizon: runtime idle is WFI only.
+ * The menu governor (drivers/cpuidle/governors/menu.c) falls back to
+ * index 0 when no state passes its latency filter, and picks the LAST
+ * eligible state otherwise. Stock put dpidle (2ms exit) at index 0, so
+ * short idle gaps during active UI use landed in deep idle and every
+ * sudden popup paid the 2-5ms exit latency. WFI at index 0 makes the
+ * fallback safe; deep states are marked .disabled so the governor never
+ * selects them (menu.c checks s->disabled). States stay registered and
+ * their enter functions are untouched: system suspend calls the
+ * dpidle/mcdi/soidle backends directly, not through cpuidle selection.
+ * Trade-off: higher idle power draw. Revert = reflash previous kernel.
+ */
 static struct cpuidle_driver mt67xx_v2_cpuidle_driver = {
 	.name             = "mt67xx_v2_cpuidle",
 	.owner            = THIS_MODULE,
 	.states[0] = {
+		.enter            = mtk_rgidle_enter,
+		.exit_latency     = 2000,            /* 2 ms */
+		.target_residency = 1,
+		.name             = "rgidle",
+		.desc             = "WFI",
+	},
+	.states[1] = {
 		.enter            = mtk_dpidle_enter,
 		.exit_latency     = 2000,            /* 2 ms */
 		.target_residency = 1,
+		.disabled         = true,
 #ifdef USING_TICK_BROADCAST
 		.flags            = CPUIDLE_FLAG_TIMER_STOP,
 #endif
 		.name             = "dpidle",
 		.desc             = "deepidle",
 	},
-	.states[1] = {
+	.states[2] = {
 		.enter            = mtk_soidle3_enter,
 		.exit_latency     = 5000,            /* 5 ms */
 		.target_residency = 1,
+		.disabled         = true,
 #ifdef USING_TICK_BROADCAST
 		.flags            = CPUIDLE_FLAG_TIMER_STOP,
 #endif
 		.name             = "SODI3",
 		.desc             = "SODI3",
 	},
-	.states[2] = {
+	.states[3] = {
 		.enter            = mtk_soidle_enter,
 		.exit_latency     = 2000,            /* 2 ms */
 		.target_residency = 1,
+		.disabled         = true,
 #ifdef USING_TICK_BROADCAST
 		.flags            = CPUIDLE_FLAG_TIMER_STOP,
 #endif
 		.name             = "SODI",
 		.desc             = "SODI",
 	},
-	.states[3] = {
+	.states[4] = {
 		.enter            = mtk_mcidle_enter,
 		.exit_latency     = 2000,            /* 2 ms */
 		.target_residency = 1,
+		.disabled         = true,
 #ifdef USING_TICK_BROADCAST
 		.flags            = CPUIDLE_FLAG_TIMER_STOP,
 #endif
 		.name             = "MCDI",
 		.desc             = "MCDI",
 	},
-	.states[4] = {
+	.states[5] = {
 		.enter            = mtk_slidle_enter,
 		.exit_latency     = 2000,            /* 2 ms */
 		.target_residency = 1,
+		.disabled         = true,
 		.name             = "slidle",
 		.desc             = "slidle",
-	},
-	.states[5] = {
-		.enter            = mtk_rgidle_enter,
-		.exit_latency     = 2000,            /* 2 ms */
-		.target_residency = 1,
-		.name             = "rgidle",
-		.desc             = "WFI",
 	},
 	.state_count = 6,
 	.safe_state_index = 0,
